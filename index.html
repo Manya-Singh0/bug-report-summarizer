@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bug Report Summarizer — Manya Singh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c11;
+    --surface: #111520;
+    --surface2: #181d2a;
+    --surface3: #1e2436;
+    --border: #252b3b;
+    --border-hover: #3a4258;
+    --accent: #00e5b0;
+    --accent-dim: #00e5b018;
+    --accent2: #ff5c5c;
+    --accent3: #f0a500;
+    --accent4: #7c6cff;
+    --text: #dde2f0;
+    --text2: #8892a8;
+    --text3: #505a70;
+    --code: #a78bfa;
+    --white: #ffffff;
+    --sev-crit: #ff5c5c;
+    --sev-high: #f0a500;
+    --sev-med: #4e9eff;
+    --sev-low: #00e5b0;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Background grid pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,176,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,176,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Ambient glow top-left */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    left: -200px;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(0,229,176,0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    padding: 32px 0 28px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 36px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo {
+    width: 44px;
+    height: 44px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    color: #0a0c11;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .logo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 60%);
+  }
+
+  .brand-text h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--white);
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+  }
+
+  .brand-text p {
+    font-size: 11px;
+    color: var(--text2);
+    margin-top: 3px;
+    letter-spacing: 0.3px;
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    font-weight: 500;
+    border: 1px solid;
+  }
+
+  .badge-green {
+    background: rgba(0,229,176,0.08);
+    border-color: rgba(0,229,176,0.25);
+    color: var(--accent);
+  }
+
+  .badge-purple {
+    background: rgba(124,108,255,0.08);
+    border-color: rgba(124,108,255,0.25);
+    color: var(--accent4);
+  }
+
+  .badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ─── API KEY BAR ─── */
+  .api-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    animation: fadeUp 0.5s 0.1s ease both;
+  }
+
+  .api-bar label {
+    font-size: 11px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    white-space: nowrap;
+  }
+
+  .api-bar input {
+    flex: 1;
+    min-width: 200px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .api-bar input:focus { border-color: var(--accent); }
+
+  .api-note {
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  .api-note a {
+    color: var(--accent4);
+    text-decoration: none;
+  }
+
+  .api-note a:hover { text-decoration: underline; }
+
+  /* ─── MAIN GRID ─── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    animation: fadeUp 0.5s 0.2s ease both;
+  }
+
+  @media (max-width: 740px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ─── PANELS ─── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-head {
+    padding: 12px 16px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text2);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .dot-amber { background: var(--accent3); }
+  .dot-green { background: var(--accent); animation: pulse 2s ease infinite; }
+
+  /* ─── TEXTAREA ─── */
+  .input-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 260px;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    padding: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.8;
+  }
+
+  textarea::placeholder { color: var(--text3); }
+
+  /* ─── EXAMPLE TAGS ─── */
+  .examples-row {
+    padding: 0 16px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .examples-label {
+    width: 100%;
+    font-size: 10px;
+    color: var(--text3);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .ex-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .ex-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  /* ─── CONTROLS ─── */
+  .controls {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface2);
+  }
+
+  .btn-analyze {
+    background: var(--accent);
+    color: #0a0c11;
+    border: none;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 10px 22px;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .btn-analyze:hover { background: #00ffbf; transform: translateY(-1px); }
+  .btn-analyze:active { transform: translateY(0); }
+  .btn-analyze:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-clear {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s;
+  }
+
+  .btn-clear:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .char-count {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  /* ─── OUTPUT PANEL ─── */
+  .out-body {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.8;
+    min-height: 360px;
+    max-height: 560px;
+  }
+
+  .out-body::-webkit-scrollbar { width: 4px; }
+  .out-body::-webkit-scrollbar-track { background: transparent; }
+  .out-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .empty-state {
+    height: 100%;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--text3);
+    text-align: center;
+  }
+
+  .empty-icon {
+    width: 52px;
+    height: 52px;
+    border: 1px dashed var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    opacity: 0.5;
+  }
+
+  .empty-state p { font-size: 11px; color: var(--text3); max-width: 180px; }
+
+  /* ─── LOADING ─── */
+  .loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+    gap: 16px;
+    color: var(--text2);
+  }
+
+  .loading-ring {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .loading-sub {
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: -8px;
+  }
+
+  /* ─── SUMMARY CONTENT ─── */
+  .sum-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--white);
+    line-height: 1.4;
+    margin-bottom: 14px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .mini-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+
+  .mini-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text3);
+    margin-bottom: 5px;
+  }
+
+  .mini-val {
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .sev-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+
+  .sev-critical { background: rgba(255,92,92,0.12); color: var(--sev-crit); border: 1px solid rgba(255,92,92,0.3); }
+  .sev-high     { background: rgba(240,165,0,0.12);  color: var(--sev-high); border: 1px solid rgba(240,165,0,0.3); }
+  .sev-medium   { background: rgba(78,158,255,0.12); color: var(--sev-med);  border: 1px solid rgba(78,158,255,0.3); }
+  .sev-low      { background: rgba(0,229,176,0.10);  color: var(--sev-low);  border: 1px solid rgba(0,229,176,0.3); }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 14px 0;
+  }
+
+  .section-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+
+  .section-value {
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.8;
+  }
+
+  .steps-list {
+    list-style: none;
+    padding: 0;
+  }
+
+  .steps-list li {
+    padding: 6px 0 6px 24px;
+    position: relative;
+    font-size: 12px;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    line-height: 1.6;
+  }
+
+  .steps-list li:last-child { border-bottom: none; }
+
+  .steps-list li::before {
+    content: attr(data-n);
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-weight: 500;
+    font-size: 11px;
+  }
+
+  .expected-actual {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .ea-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+
+  .ea-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+
+  .ea-expected .ea-label { color: var(--sev-low); }
+  .ea-actual .ea-label { color: var(--sev-crit); }
+  .ea-val { font-size: 11px; color: var(--text); line-height: 1.6; }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3px 9px;
+    font-size: 10px;
+    color: var(--code);
+    letter-spacing: 0.3px;
+  }
+
+  .notes-box {
+    background: rgba(240,165,0,0.05);
+    border: 1px solid rgba(240,165,0,0.2);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--accent3);
+    line-height: 1.7;
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .notes-box::before {
+    content: '📝';
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  /* ─── OUTPUT ACTIONS ─── */
+  .out-actions {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-action {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s;
+  }
+
+  .btn-action:hover { border-color: var(--accent); color: var(--accent); }
+
+  .out-status {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  /* ─── ERROR STATE ─── */
+  .error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .error-icon {
+    font-size: 28px;
+    opacity: 0.7;
+  }
+
+  .error-msg {
+    font-size: 12px;
+    color: var(--accent2);
+    max-width: 240px;
+    line-height: 1.7;
+  }
+
+  .error-hint {
+    font-size: 10px;
+    color: var(--text3);
+    max-width: 240px;
+    line-height: 1.6;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    animation: fadeUp 0.5s 0.4s ease both;
+  }
+
+  footer p {
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  footer a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  footer a:hover { text-decoration: underline; }
+
+  .footer-right {
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-appear {
+    animation: fadeUp 0.3s ease both;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 500px) {
+    .brand-text h1 { font-size: 18px; }
+    .two-col, .expected-actual { grid-template-columns: 1fr; }
+    .api-bar { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+<div class="page-wrapper">
+
+  <!-- ─── HEADER ─── -->
+  <header>
+    <div class="brand">
+      <div class="logo">B</div>
+      <div class="brand-text">
+        <h1>Bug Report Summarizer</h1>
+        <p>Paste messy issues · get clean, structured output instantly</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span class="badge badge-green"><span class="badge-dot"></span>AI Powered</span>
+      <span class="badge badge-purple">Claude API</span>
+    </div>
+  </header>
+
+  <!-- ─── API KEY BAR ─── -->
+  <div class="api-bar">
+    <label for="apiKey">API Key</label>
+    <input
+      type="password"
+      id="apiKey"
+      placeholder="sk-ant-api03-..."
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <span class="api-note">
+      Free key at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>
+      &nbsp;·&nbsp; stored only in memory, never sent anywhere except Anthropic's API
+    </span>
+  </div>
+
+  <!-- ─── MAIN GRID ─── -->
+  <div class="main-grid">
+
+    <!-- INPUT PANEL -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-left">
+          <div class="status-dot dot-amber"></div>
+          <span class="panel-label">Raw Bug Report</span>
+        </div>
+        <span style="font-size:10px;color:var(--text3)">paste · type · load example</span>
+      </div>
+
+      <div class="input-area">
+        <textarea
+          id="inputArea"
+          placeholder="Paste your messy bug report or GitHub issue here...
+
+e.g. ok so basically when i click the jump button really fast the character just flies off the screen?? it doesnt die it just goes up forever. tried on both my laptop and pc. happens every time if you spam it. the game was fine before the patch yesterday i think v1.3"
+        ></textarea>
+
+        <div class="examples-row">
+          <div class="examples-label">Try an example:</div>
+          <span class="ex-chip" onclick="loadExample('game')">🎮 Game bug</span>
+          <span class="ex-chip" onclick="loadExample('crash')">💥 App crash</span>
+          <span class="ex-chip" onclick="loadExample('ui')">🖥️ UI glitch</span>
+          <span class="ex-chip" onclick="loadExample('perf')">⚡ Performance</span>
+          <span class="ex-chip" onclick="loadExample('network')">🌐 Network</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M9 9L12 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Analyze Bug
+        </button>
+        <button class="btn-clear" onclick="clearAll()">Clear</button>
+        <span class="char-count" id="charCount">0 chars</span>
+      </div>
+    </div>
+
+    <!-- OUTPUT PANEL -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-left">
+          <div class="status-dot dot-green" id="outputDot" style="animation:none"></div>
+          <span class="panel-label">Structured Summary</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-action" id="copyBtn" onclick="copyOutput()" style="display:none">Copy text</button>
+          <button class="btn-action" id="copyJsonBtn" onclick="copyJson()" style="display:none">Copy JSON</button>
+        </div>
+      </div>
+
+      <div class="out-body" id="outputBody">
+        <div class="empty-state">
+          <div class="empty-icon">🐛</div>
+          <p>Your structured summary will appear here after analysis</p>
+        </div>
+      </div>
+
+      <div class="out-actions">
+        <span class="out-status" id="outStatus">Waiting for input…</span>
+      </div>
+    </div>
+
+  </div><!-- end main-grid -->
+
+  <!-- ─── FOOTER ─── -->
+  <footer>
+    <p>Built by <a href="https://manya-singh0.github.io" target="_blank" rel="noopener">Manya Singh</a> &nbsp;·&nbsp; Powered by Claude AI</p>
+    <div class="footer-right">
+      <span>QA Tool</span>
+      <span>Game Testing</span>
+      <span>v1.0</span>
+    </div>
+  </footer>
+
+</div><!-- end page-wrapper -->
+
+<script>
+  // ─── EXAMPLE PRESETS ───────────────────────────────────────────────────────
+  const EXAMPLES = {
+    game: `ok so i was playing level 3 and the boss just disappeared?? like it was there and then it wasnt. the health bar was still showing but no enemy. i couldnt finish the level. this happened like 3 times already. im on windows 11, version 1.2.4 of the game. my friend says it happens to him too. graphics settings were on ultra i think`,
+
+    crash: `the app crashes when i upload a pdf bigger than like 10mb or maybe 15mb not sure. just closes no error message nothing. happens 100% of the time with big files. small files work fine. im on macOS ventura, chrome version 120, happens in firefox too. started after the last update (v2.3.1) i think`,
+
+    ui: `the button to save doesnt work on mobile!!! when you tap it nothing happens. but on desktop its fine. tried chrome and safari on iphone 14 ios 17. the button looks pressed but nothing saves. you have to go back and come in again and sometimes the data is there sometimes not. really annoying`,
+
+    perf: `the game lags SO bad in the forest area. like 5fps maybe less. everywhere else is fine like 60fps. only starts when there are more than 2 enemies on screen in that area. tried lowering graphics still laggy. GTX 1060, ryzen 5, 16gb ram. was fine in version 0.9 but version 1.0 broke it`,
+
+    network: `multiplayer lobbies keep disconnecting after exactly like 2-3 mins. solo mode works perfect. happens to everyone in my lobby not just me. usually shows connection error code NET-04 in the log. we're all on different ISPs so its not my internet. started with the v2.1 patch last week`
+  };
+
+  // ─── STATE ─────────────────────────────────────────────────────────────────
+  let lastJson = null;
+  let lastText = '';
+
+  // ─── TEXTAREA CHAR COUNT ───────────────────────────────────────────────────
+  const inputArea = document.getElementById('inputArea');
+  inputArea.addEventListener('input', () => {
+    document.getElementById('charCount').textContent = inputArea.value.length + ' chars';
+  });
+
+  function loadExample(k) {
+    inputArea.value = EXAMPLES[k];
+    document.getElementById('charCount').textContent = inputArea.value.length + ' chars';
+    inputArea.focus();
+  }
+
+  function clearAll() {
+    inputArea.value = '';
+    document.getElementById('charCount').textContent = '0 chars';
+    resetOutput();
+  }
+
+  function resetOutput() {
+    lastJson = null;
+    lastText = '';
+    document.getElementById('outputBody').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🐛</div>
+        <p>Your structured summary will appear here after analysis</p>
+      </div>`;
+    document.getElementById('copyBtn').style.display = 'none';
+    document.getElementById('copyJsonBtn').style.display = 'none';
+    document.getElementById('outStatus').textContent = 'Waiting for input…';
+    const dot = document.getElementById('outputDot');
+    dot.style.animation = 'none';
+    dot.className = 'status-dot dot-green';
+    dot.style.animation = 'none';
+  }
+
+  // ─── COPY BUTTONS ─────────────────────────────────────────────────────────
+  function copyOutput() {
+    if (!lastText) return;
+    navigator.clipboard.writeText(lastText).then(() => {
+      const b = document.getElementById('copyBtn');
+      b.textContent = '✓ Copied';
+      setTimeout(() => b.textContent = 'Copy text', 1800);
+    });
+  }
+
+  function copyJson() {
+    if (!lastJson) return;
+    navigator.clipboard.writeText(JSON.stringify(lastJson, null, 2)).then(() => {
+      const b = document.getElementById('copyJsonBtn');
+      b.textContent = '✓ Copied';
+      setTimeout(() => b.textContent = 'Copy JSON', 1800);
+    });
+  }
+
+  // ─── SEVERITY HELPERS ─────────────────────────────────────────────────────
+  function getSevClass(sev) {
+    const s = (sev || '').toLowerCase();
+    if (s.includes('critical')) return 'sev-critical';
+    if (s.includes('high'))     return 'sev-high';
+    if (s.includes('medium') || s.includes('moderate')) return 'sev-medium';
+    return 'sev-low';
+  }
+
+  // ─── RENDER SUMMARY ───────────────────────────────────────────────────────
+  function renderSummary(data) {
+    lastJson = data;
+
+    // Build plain text version for copy
+    lastText = [
+      `BUG REPORT SUMMARY`,
+      `==================`,
+      `Title:         ${data.title}`,
+      `Severity:      ${data.severity}`,
+      `Affected Area: ${data.affected_area}`,
+      `Priority:      ${data.priority}`,
+      ``,
+      `Description:`,
+      data.description,
+      ``,
+      `Steps to Reproduce:`,
+      ...(data.steps_to_reproduce || []).map((s, i) => `  ${i + 1}. ${s}`),
+      ``,
+      `Expected: ${data.expected}`,
+      `Actual:   ${data.actual}`,
+      ``,
+      `Environment: ${data.environment}`,
+      `Tags: ${(data.tags || []).join(', ')}`,
+      ``,
+      data.notes ? `Notes: ${data.notes}` : ''
+    ].filter(l => l !== undefined).join('\n');
+
+    const steps = (data.steps_to_reproduce || [])
+      .map((s, i) => `<li data-n="${i + 1}.">${escHtml(s)}</li>`)
+      .join('');
+
+    const tags = (data.tags || [])
+      .map(t => `<span class="tag">${escHtml(t)}</span>`)
+      .join('');
+
+    document.getElementById('outputBody').innerHTML = `
+      <div class="result-appear">
+        <div class="sum-title">${escHtml(data.title)}</div>
+
+        <div class="two-col">
+          <div class="mini-card">
+            <div class="mini-label">Severity</div>
+            <span class="sev-badge ${getSevClass(data.severity)}">${escHtml(data.severity)}</span>
+          </div>
+          <div class="mini-card">
+            <div class="mini-label">Affected Area</div>
+            <div class="mini-val">${escHtml(data.affected_area)}</div>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div style="margin-bottom:12px">
+          <div class="section-label">Description</div>
+          <div class="section-value">${escHtml(data.description)}</div>
+        </div>
+
+        <div style="margin-bottom:12px">
+          <div class="section-label">Steps to Reproduce</div>
+          <ul class="steps-list">${steps}</ul>
+        </div>
+
+        <div class="expected-actual">
+          <div class="ea-card ea-expected">
+            <div class="ea-label">Expected behaviour</div>
+            <div class="ea-val">${escHtml(data.expected)}</div>
+          </div>
+          <div class="ea-card ea-actual">
+            <div class="ea-label">Actual behaviour</div>
+            <div class="ea-val">${escHtml(data.actual)}</div>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="two-col" style="margin-bottom:10px">
+          <div class="mini-card">
+            <div class="mini-label">Environment</div>
+            <div class="mini-val">${escHtml(data.environment)}</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-label">Priority</div>
+            <div class="mini-val">${escHtml(data.priority)}</div>
+          </div>
+        </div>
+
+        <div class="section-label">Tags</div>
+        <div class="tag-row">${tags}</div>
+
+        ${data.notes ? `<div class="notes-box">${escHtml(data.notes)}</div>` : ''}
+      </div>`;
+
+    document.getElementById('copyBtn').style.display = 'inline-block';
+    document.getElementById('copyJsonBtn').style.display = 'inline-block';
+    document.getElementById('outStatus').textContent = 'Analysis complete · ' + new Date().toLocaleTimeString();
+
+    const dot = document.getElementById('outputDot');
+    dot.className = 'status-dot dot-green';
+    dot.style.animation = 'pulse 2s ease infinite';
+  }
+
+  // ─── ESCAPE HTML ──────────────────────────────────────────────────────────
+  function escHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ─── MAIN ANALYZE FUNCTION ────────────────────────────────────────────────
+  async function analyze() {
+    const raw = inputArea.value.trim();
+    const apiKey = document.getElementById('apiKey').value.trim();
+
+    if (!raw) {
+      inputArea.focus();
+      inputArea.style.borderColor = 'var(--accent2)';
+      setTimeout(() => inputArea.style.borderColor = '', 1000);
+      return;
+    }
+
+    if (!apiKey) {
+      const kb = document.getElementById('apiKey');
+      kb.style.borderColor = 'var(--accent2)';
+      kb.focus();
+      setTimeout(() => kb.style.borderColor = '', 1500);
+      document.getElementById('outStatus').textContent = '⚠ Please enter your API key first';
+      return;
+    }
+
+    // Loading state
+    document.getElementById('analyzeBtn').disabled = true;
+    document.getElementById('copyBtn').style.display = 'none';
+    document.getElementById('copyJsonBtn').style.display = 'none';
+    document.getElementById('outStatus').textContent = 'Analyzing…';
+
+    document.getElementById('outputBody').innerHTML = `
+      <div class="loading-state">
+        <div class="loading-ring"></div>
+        <div class="loading-text">Analyzing bug report…</div>
+        <div class="loading-sub">Extracting severity, steps, and environment</div>
+      </div>`;
+
+    const SYSTEM_PROMPT = `You are a senior QA engineer and bug report specialist. Your job is to take messy, informal bug reports and structure them into clean, professional summaries.
+
+Return ONLY a valid JSON object with these exact keys:
+{
+  "title": "short descriptive bug title under 65 chars",
+  "severity": "Critical | High | Medium | Low",
+  "affected_area": "which module, feature, or system is affected",
+  "description": "clear 1-2 sentence description of the bug",
+  "steps_to_reproduce": ["clear action step 1", "clear action step 2", "clear action step 3"],
+  "expected": "what should happen",
+  "actual": "what actually happens instead",
+  "environment": "OS / browser / device / app version info extracted from report",
+  "priority": "P1 | P2 | P3 | P4 — with a brief 4-6 word reason",
+  "tags": ["tag1", "tag2", "tag3"],
+  "notes": "any additional observations, missing info needed, or follow-up suggestions"
+}
+
+Rules:
+- Extract info even if vague or informal.
+- If specific info is missing, write "Not specified".
+- Severity: Critical = crash/data loss/blocker, High = major feature broken, Medium = workaround exists, Low = minor visual or UX issue.
+- steps_to_reproduce must be clear numbered actions a tester can follow.
+- Tags must be relevant short keywords like: regression, multiplayer, mobile, performance, UI, crash, save-system, enemy-AI, networking, etc.
+- Return ONLY the JSON object. No markdown, no explanation, no backticks, no preamble.`;
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: SYSTEM_PROMPT,
+          messages: [
+            { role: 'user', content: `Analyze and structure this bug report:\n\n${raw}` }
+          ]
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error?.message || `HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const rawText = data.content.map(c => c.text || '').join('');
+      const cleaned = rawText.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+      renderSummary(parsed);
+
+    } catch (err) {
+      document.getElementById('outputBody').innerHTML = `
+        <div class="error-state">
+          <div class="error-icon">⚠️</div>
+          <div class="error-msg">${escHtml(err.message)}</div>
+          <div class="error-hint">Check your API key, or make sure you have an active Anthropic account at console.anthropic.com</div>
+        </div>`;
+      document.getElementById('outStatus').textContent = 'Error — see output panel';
+    }
+
+    document.getElementById('analyzeBtn').disabled = false;
+  }
+
+  // Allow Ctrl+Enter to submit
+  inputArea.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') analyze();
+  });
+</script>
+</body>
+</html>
